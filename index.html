@@ -4,135 +4,714 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Pendeteksi Wajah - Pengolahan Citra Digital</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
+    :root {
+      --bg-base: #070b12;
+      --bg-surface: #0f1623;
+      --bg-surface-2: #151f30;
+      --bg-elevated: rgba(19, 28, 43, 0.85);
+      --border-subtle: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(148, 163, 184, 0.26);
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent: #10b981;
+      --accent-bright: #34d399;
+      --accent-glow: rgba(16, 185, 129, 0.22);
+      --blue: #3b82f6;
+      --cyan: #06b6d4;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --violet: #8b5cf6;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-card: 0 18px 45px -18px rgba(0, 0, 0, 0.75);
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', Consolas, Monaco, monospace;
+    }
+
     *, *::before, *::after { box-sizing: border-box; }
-    body {
-      font-family: Arial, sans-serif;
-      background-color: #121212;
-      color: #ffffff;
-      text-align: center;
+
+    html, body {
       margin: 0;
-      padding: 20px;
+      padding: 0;
+      min-height: 100%;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-base);
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(16, 185, 129, 0.11), transparent 38%),
+        radial-gradient(circle at 85% 18%, rgba(59, 130, 246, 0.11), transparent 40%),
+        linear-gradient(rgba(148, 163, 184, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.035) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+      color: var(--text-primary);
+      line-height: 1.5;
       overflow-x: hidden;
+      padding: 20px 18px 40px;
     }
-    .container { width: 100%; max-width: 760px; margin: auto; }
-    h2 {
-      font-size: clamp(1.2rem, 4.8vw, 1.65rem);
-      margin: 4px 0 6px;
+
+    .app-shell {
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
     }
+
+    /* Header */
+    .app-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px 20px;
+      margin-bottom: 20px;
+      background: var(--bg-elevated);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      text-align: left;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(6, 182, 212, 0.18));
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      display: grid;
+      place-items: center;
+      color: var(--accent-bright);
+      flex-shrink: 0;
+      box-shadow: 0 0 24px rgba(16, 185, 129, 0.16);
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: clamp(1.12rem, 2.4vw, 1.45rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .badge-live {
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.14);
+      color: var(--accent-bright);
+      border: 1px solid rgba(52, 211, 153, 0.3);
+    }
+
     .subtitle {
-      font-size: clamp(0.85rem, 3.2vw, 1rem);
-      color: #cfd8dc;
-      margin: 0 0 12px;
+      margin: 3px 0 0;
+      font-size: 0.86rem;
+      color: var(--text-secondary);
     }
+
+    .header-pills {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .runtime-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--border-subtle);
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .dot-indicator {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--amber);
+      box-shadow: 0 0 8px var(--amber);
+      flex-shrink: 0;
+      animation: pulseDot 1.6s infinite ease-in-out;
+    }
+
+    .runtime-pill.ready .dot-indicator {
+      background: var(--accent-bright);
+      box-shadow: 0 0 10px var(--accent-bright);
+      animation: none;
+    }
+
+    .runtime-pill.error .dot-indicator {
+      background: var(--rose);
+      box-shadow: 0 0 8px var(--rose);
+      animation: none;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+
+    /* Main Workspace Grid */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    .stage-column {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Viewport Card */
+    .viewport-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      box-shadow: var(--shadow-card);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .viewport-card.active-camera {
+      border-color: rgba(52, 211, 153, 0.45);
+      box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.15), var(--shadow-card);
+    }
+
+    .viewport-card.drag-over {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 2px rgba(6, 182, 212, 0.3), var(--shadow-card);
+    }
+
+    .viewport-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      padding: 0 2px;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    .viewport-badges {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hud-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border-subtle);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+    }
+
+    .hud-tag.is-active {
+      color: var(--accent-bright);
+      border-color: rgba(52, 211, 153, 0.3);
+      background: rgba(16, 185, 129, 0.1);
+    }
+
     .video-box {
       position: relative;
       display: block;
       width: 100%;
-      max-width: 640px;
       aspect-ratio: 4 / 3;
-      margin: 15px auto 0;
-      border: 2px solid #00e676;
-      border-radius: 8px;
+      border-radius: var(--radius-md);
       overflow: hidden;
-      background: #000;
+      background: radial-gradient(circle at center, #111a2b 0%, #060911 100%);
+      border: 1px solid var(--border-strong);
     }
-    video, canvas { display: block; width: 100%; height: 100%; }
-    canvas { position: absolute; top: 0; left: 0; }
-    .controls {
-      margin-top: 15px;
+
+    video, canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+    }
+
+    .flipped { transform: scaleX(-1); }
+
+    /* Empty State Overlay inside Video Box */
+    .empty-state {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      background: radial-gradient(circle at center, rgba(15, 23, 42, 0.75), rgba(7, 11, 18, 0.92));
+      transition: opacity 0.25s ease, visibility 0.25s ease;
+    }
+
+    .empty-state.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .empty-icon {
+      width: 60px;
+      height: 60px;
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+      background: rgba(59, 130, 246, 0.12);
+      border: 1px solid rgba(59, 130, 246, 0.28);
+      color: #60a5fa;
+      margin-bottom: 14px;
+    }
+
+    .empty-state h3 {
+      margin: 0 0 6px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .empty-state p {
+      margin: 0 0 18px;
+      max-width: 360px;
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+    }
+
+    .empty-actions {
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
+      gap: 10px;
+    }
+
+    /* Telemetry / Stats Bar */
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .stat-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      text-align: left;
+    }
+
+    .stat-card-wide {
+      grid-column: span 2;
+    }
+
+    .stat-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 0.96rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      word-break: break-word;
+    }
+
+    .stat-value.highlight {
+      color: var(--accent-bright);
+      font-family: var(--font-mono);
+      font-size: 1.15rem;
+    }
+
+    .stat-sub {
+      margin-top: 2px;
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+    }
+
+    /* Control Sidebar */
+    .sidebar-column {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .panel-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: var(--shadow-card);
+      text-align: left;
+    }
+
+    .panel-title {
+      display: flex;
       align-items: center;
+      justify-content: space-between;
       gap: 8px;
+      margin: 0 0 12px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-secondary);
     }
+
+    .panel-title span.tag {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 500;
+      text-transform: none;
+      letter-spacing: 0;
+      color: var(--text-muted);
+    }
+
+    .btn-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+
     button, select {
-      padding: 10px 16px;
-      font-size: 14px;
+      font-family: var(--font-sans);
+      font-size: 0.88rem;
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
       cursor: pointer;
-      border: none;
-      border-radius: 5px;
-      font-weight: bold;
       touch-action: manipulation;
+      transition: transform 0.12s ease, filter 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
     }
+
+    button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 14px;
+      min-height: 42px;
+      color: var(--text-primary);
+    }
+
+    button svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    button:hover:not(:disabled) {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
     button:disabled, select:disabled {
-      opacity: 0.55;
+      opacity: 0.45;
       cursor: not-allowed;
+      transform: none;
+      filter: none;
     }
-    .btn-start { background-color: #00e676; color: #000; }
-    .btn-stop { background-color: #ff1744; color: #fff; }
-    .btn-switch { background-color: #5c6bc0; color: #fff; }
-    .btn-upload { background-color: #00bcd4; color: #000; }
-    .btn-save { background-color: #26a69a; color: #fff; }
-    .btn-flip { background-color: #ff9100; color: #000; }
-    .btn-code { background-color: #37474f; color: #fff; }
-    .btn-download { background-color: #7c4dff; color: #fff; }
-    .select-filter {
-      background-color: #2979ff;
+
+    .btn-start {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #03150e;
+      box-shadow: 0 8px 20px -8px rgba(16, 185, 129, 0.7);
+    }
+
+    .btn-stop {
+      background: linear-gradient(135deg, #f43f5e, #e11d48);
       color: #fff;
+      box-shadow: 0 8px 20px -8px rgba(244, 63, 94, 0.65);
+    }
+
+    .btn-secondary {
+      background: var(--bg-surface-2);
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      border-color: rgba(148, 163, 184, 0.45);
+      background: #1b273c;
+    }
+
+    .btn-upload {
+      background: rgba(6, 182, 212, 0.15);
+      border-color: rgba(6, 182, 212, 0.4);
+      color: #67e8f9;
+    }
+
+    .btn-save {
+      background: rgba(16, 185, 129, 0.14);
+      border-color: rgba(16, 185, 129, 0.35);
+      color: var(--accent-bright);
+    }
+
+    .btn-flip.is-on {
+      border-color: rgba(245, 158, 11, 0.45);
+      color: #fbbf24;
+      background: rgba(245, 158, 11, 0.12);
+    }
+
+    .btn-code {
+      background: var(--bg-surface-2);
+      border-color: var(--border-strong);
+      color: #cbd5e1;
+    }
+
+    .btn-download {
+      background: rgba(139, 92, 246, 0.16);
+      border-color: rgba(139, 92, 246, 0.4);
+      color: #c4b5fd;
+    }
+
+    /* Filter Chips + Select */
+    .filter-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .filter-chip {
+      justify-content: flex-start;
+      padding: 9px 11px;
+      min-height: 38px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      text-align: left;
+    }
+
+    .filter-chip.span-2 {
+      grid-column: 1 / -1;
+    }
+
+    .filter-chip.active {
+      background: rgba(59, 130, 246, 0.18);
+      border-color: rgba(96, 165, 250, 0.6);
+      color: #eff6ff;
+      box-shadow: inset 0 0 0 1px rgba(96, 165, 250, 0.2);
+    }
+
+    .select-filter {
+      width: 100%;
+      padding: 9px 12px;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
       outline: none;
+      font-size: 0.84rem;
     }
-    .stats {
-      margin-top: 15px;
-      font-size: 20px;
-      font-weight: bold;
-      color: #00e676;
+
+    .select-filter:focus {
+      border-color: var(--blue);
     }
-    .python-status {
-      margin-top: 8px;
-      font-size: 13px;
-      color: #b0bec5;
+
+    .formula-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: rgba(7, 11, 18, 0.65);
+      border: 1px solid var(--border-subtle);
+      font-size: 0.78rem;
+      color: var(--text-secondary);
     }
-    .flipped { transform: scaleX(-1); }
+
+    .formula-box strong {
+      display: block;
+      color: var(--text-primary);
+      margin-bottom: 2px;
+      font-size: 0.79rem;
+    }
+
+    .formula-code {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: #93c5fd;
+    }
+
+    /* Overlay Options Toggle */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid var(--border-subtle);
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    .toggle-row input {
+      accent-color: var(--accent);
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+    }
+
+    /* Code Panel */
     .code-panel {
       display: none;
-      text-align: left;
-      margin: 18px auto 0;
+      margin-top: 18px;
       width: 100%;
-      max-width: 640px;
-      background: #1e1e1e;
-      border: 1px solid #333;
-      border-radius: 8px;
-      padding: 14px;
+      background: #0b111d;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-card);
+      text-align: left;
     }
+
     .code-panel.open { display: block; }
+
     .code-header {
       display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 10px;
-      font-size: 14px;
-      font-weight: bold;
-      color: #00e676;
+      gap: 10px;
+      padding: 12px 16px;
+      background: #111a2b;
+      border-bottom: 1px solid var(--border-subtle);
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--accent-bright);
     }
+
+    .code-header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .window-dots {
+      display: inline-flex;
+      gap: 6px;
+    }
+
+    .window-dots i {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: block;
+    }
+
+    .window-dots i:nth-child(1) { background: #ef4444; }
+    .window-dots i:nth-child(2) { background: #f59e0b; }
+    .window-dots i:nth-child(3) { background: #10b981; }
+
+    .btn-copy-code {
+      padding: 6px 12px;
+      min-height: 30px;
+      font-size: 0.76rem;
+      background: rgba(148, 163, 184, 0.12);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+    }
+
     pre {
       margin: 0;
+      padding: 16px;
       overflow-x: auto;
-      font-family: Consolas, Monaco, monospace;
-      font-size: 12px;
-      line-height: 1.5;
-      color: #e0e0e0;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      line-height: 1.6;
+      color: #e2e8f0;
     }
-    @media (max-width: 640px) {
-      body { padding: 12px; }
-      .controls {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 8px;
+
+    .app-footer {
+      margin-top: 22px;
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    /* Responsive */
+    @media (max-width: 920px) {
+      .workspace {
+        grid-template-columns: 1fr;
       }
-      .controls #btnCamera,
-      .controls #filterSelect {
-        grid-column: 1 / -1;
+    }
+
+    @media (max-width: 600px) {
+      body { padding: 12px 12px 28px; }
+      .app-header { padding: 14px; }
+      .telemetry-grid {
+        grid-template-columns: 1fr;
+      }
+      .stat-card-wide {
+        grid-column: span 1;
+      }
+      .btn-row {
+        grid-template-columns: 1fr;
+      }
+      .filter-grid {
+        grid-template-columns: 1fr;
       }
       button, select {
-        width: 100%;
         min-height: 44px;
-        padding: 10px 12px;
-        font-size: 13.5px;
       }
-      .stats { font-size: 17px; }
-      .python-status { font-size: 12px; }
     }
   </style>
   <!-- Library deteksi wajah super ringan -->
@@ -142,59 +721,278 @@
   <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
 </head>
 <body>
-  <div class="container">
-    <h2>Sistem Pendeteksi Wajah (Real-Time)</h2>
-    <p class="subtitle">Tugas Pengolahan Citra Digital (Python NumPy + BlazeFace)</p>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 7V5a2 2 0 0 1 2-2h2"/>
+            <path d="M17 3h2a2 2 0 0 1 2 2v2"/>
+            <path d="M21 17v2a2 2 0 0 1-2 2h-2"/>
+            <path d="M7 21H5a2 2 0 0 1-2-2v-2"/>
+            <circle cx="9" cy="10" r="1"/>
+            <circle cx="15" cy="10" r="1"/>
+            <path d="M9.5 15a3.5 3.5 0 0 0 5 0"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">
+            Sistem Pendeteksi Wajah
+            <span class="badge-live">Real-Time CV</span>
+          </h1>
+          <p class="subtitle">Pengolahan Citra Digital • Python NumPy (Pyodide) + TensorFlow BlazeFace</p>
+        </div>
+      </div>
 
-    <div class="controls">
-      <button id="btnCamera" class="btn-start" onclick="toggleKamera()">Nyalakan Kamera</button>
-      <button id="btnSwitchCam" class="btn-switch" onclick="gantiKamera()">Kamera: Depan</button>
-      <button class="btn-flip" onclick="toggleFlip()">Flip Horizontal: ON</button>
-      <button id="btnUpload" class="btn-upload" onclick="pilihGambar()">Upload Gambar</button>
-      <input type="file" id="imageInput" accept="image/*" style="display: none;" onchange="handleUploadGambar(event)">
-      <button id="btnSave" class="btn-save" onclick="simpanGambar()" disabled>Simpan Gambar</button>
-      <select id="filterSelect" class="select-filter" onchange="ubahFilter()" disabled>
-        <option value="normal">Filter Python: Normal (RGB)</option>
-        <option value="grayscale">Filter Python: Grayscale (Luminance)</option>
-        <option value="sobel">Filter Python: Deteksi Tepi (Sobel)</option>
-        <option value="threshold">Filter Python: Biner (Thresholding)</option>
-        <option value="invert">Filter Python: Negatif Citra</option>
-      </select>
-      <button class="btn-code" onclick="toggleKodePython()">Lihat Kode Python</button>
-      <button class="btn-download" onclick="unduhScriptPython()">Unduh .py (OpenCV)</button>
-    </div>
+      <div class="header-pills">
+        <div class="runtime-pill" id="pythonPill">
+          <span class="dot-indicator"></span>
+          <span id="pythonStatus">Runtime Python (Pyodide + NumPy): Memuat...</span>
+        </div>
+      </div>
+    </header>
 
-    <div class="stats" id="statusText">Status: Menunggu kamera dinyalakan...</div>
-    <div class="python-status" id="pythonStatus">Runtime Python (Pyodide + NumPy): Memuat...</div>
+    <main class="workspace">
+      <!-- Kolom Kiri: Viewport & Telemetri -->
+      <section class="stage-column">
+        <div class="viewport-card" id="viewportCard">
+          <div class="viewport-topbar">
+            <div class="viewport-badges">
+              <span class="hud-tag" id="sourceBadge">Sumber: Idle</span>
+              <span class="hud-tag" id="filterBadge">Filter: Normal (RGB)</span>
+              <span class="hud-tag" id="resolutionBadge">640 × 480</span>
+            </div>
+            <span class="hud-tag" id="fpsBadge">-- FPS</span>
+          </div>
 
-    <div class="video-box" id="videoContainer">
-      <video id="webcam" class="flipped" autoplay playsinline width="640" height="480"></video>
-      <canvas id="canvas" width="640" height="480"></canvas>
-    </div>
+          <div class="video-box" id="videoContainer">
+            <video id="webcam" class="flipped" autoplay playsinline width="640" height="480"></video>
+            <canvas id="canvas" width="640" height="480"></canvas>
 
-    <div class="code-panel" id="codePanel">
+            <div class="empty-state" id="emptyState">
+              <div class="empty-icon" aria-hidden="true">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                  <circle cx="12" cy="13" r="4"/>
+                </svg>
+              </div>
+              <h3>Siap Mendeteksi Wajah</h3>
+              <p>Nyalakan webcam untuk deteksi real-time, atau unggah / seret file gambar ke area ini.</p>
+              <div class="empty-actions">
+                <button type="button" class="btn-start" onclick="toggleKamera()">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="23 7 16 12 23 17 23 7"/>
+                    <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+                  </svg>
+                  Nyalakan Kamera
+                </button>
+                <button type="button" class="btn-upload" onclick="pilihGambar()">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="17 8 12 3 7 8"/>
+                    <line x1="12" y1="3" x2="12" y2="15"/>
+                  </svg>
+                  Upload Gambar
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="telemetry-grid">
+          <div class="stat-card">
+            <div class="stat-label">Wajah Terdeteksi</div>
+            <div class="stat-value highlight" id="faceCountValue">0</div>
+            <div class="stat-sub">Model BlazeFace</div>
+          </div>
+          <div class="stat-card stat-card-wide">
+            <div class="stat-label">Status Sistem</div>
+            <div class="stat-value" id="statusText">Status: Menunggu kamera dinyalakan...</div>
+            <div class="stat-sub" id="statusSub">Klik Nyalakan Kamera atau Upload Gambar untuk memulai</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Kolom Kanan: Panel Kontrol -->
+      <aside class="sidebar-column">
+        <!-- Sumber Input -->
+        <div class="panel-card">
+          <h2 class="panel-title">
+            Sumber Input
+            <span class="tag">Kamera &amp; Berkas</span>
+          </h2>
+          <div class="btn-stack">
+            <button id="btnCamera" class="btn-start" onclick="toggleKamera()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="23 7 16 12 23 17 23 7"/>
+                <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+              </svg>
+              Nyalakan Kamera
+            </button>
+
+            <div class="btn-row">
+              <button id="btnSwitchCam" class="btn-secondary" onclick="gantiKamera()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 2v6h-6"/>
+                  <path d="M3 12a9 9 0 0 1 15-6.7L21 8"/>
+                  <path d="M3 22v-6h6"/>
+                  <path d="M21 12a9 9 0 0 1-15 6.7L3 16"/>
+                </svg>
+                Kamera: Depan
+              </button>
+              <button id="btnFlip" class="btn-secondary btn-flip is-on" onclick="toggleFlip()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="17 1 21 5 17 9"/>
+                  <path d="M3 11V9a4 4 0 0 1 4-4h14"/>
+                  <polyline points="7 23 3 19 7 15"/>
+                  <path d="M21 13v2a4 4 0 0 1-4 4H3"/>
+                </svg>
+                Flip Horizontal: ON
+              </button>
+            </div>
+
+            <button id="btnUpload" class="btn-upload" onclick="pilihGambar()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                <circle cx="8.5" cy="8.5" r="1.5"/>
+                <polyline points="21 15 16 10 5 21"/>
+              </svg>
+              Upload Gambar (atau Seret ke Layar)
+            </button>
+            <input type="file" id="imageInput" accept="image/*" style="display: none;" onchange="handleUploadGambar(event)">
+          </div>
+
+          <label class="toggle-row" for="toggleLandmarks">
+            <span>Tampilkan Landmark &amp; Skor Keyakinan</span>
+            <input type="checkbox" id="toggleLandmarks" checked onchange="onOverlayOptionChange()">
+          </label>
+        </div>
+
+        <!-- Pengolahan Citra Python -->
+        <div class="panel-card">
+          <h2 class="panel-title">
+            Filter Pengolahan Citra
+            <span class="tag">Python NumPy</span>
+          </h2>
+
+          <div class="filter-grid" id="filterChips">
+            <button type="button" class="filter-chip span-2 active" data-filter="normal" onclick="pilihFilterChip('normal')" disabled>
+              Normal (RGB Asli)
+            </button>
+            <button type="button" class="filter-chip" data-filter="grayscale" onclick="pilihFilterChip('grayscale')" disabled>
+              Grayscale
+            </button>
+            <button type="button" class="filter-chip" data-filter="sobel" onclick="pilihFilterChip('sobel')" disabled>
+              Deteksi Tepi (Sobel)
+            </button>
+            <button type="button" class="filter-chip" data-filter="threshold" onclick="pilihFilterChip('threshold')" disabled>
+              Biner (Threshold)
+            </button>
+            <button type="button" class="filter-chip" data-filter="invert" onclick="pilihFilterChip('invert')" disabled>
+              Negatif Citra
+            </button>
+          </div>
+
+          <select id="filterSelect" class="select-filter" onchange="ubahFilter()" disabled aria-label="Pilih Filter Pengolahan Citra">
+            <option value="normal">Filter Python: Normal (RGB)</option>
+            <option value="grayscale">Filter Python: Grayscale (Luminance)</option>
+            <option value="sobel">Filter Python: Deteksi Tepi (Sobel)</option>
+            <option value="threshold">Filter Python: Biner (Thresholding)</option>
+            <option value="invert">Filter Python: Negatif Citra</option>
+          </select>
+
+          <div class="formula-box" id="formulaBox">
+            <strong>Normal (RGB)</strong>
+            <span class="formula-code">Output(x, y) = [R, G, B] tanpa transformasi piksel</span>
+          </div>
+        </div>
+
+        <!-- Ekspor & Kode -->
+        <div class="panel-card">
+          <h2 class="panel-title">
+            Ekspor &amp; Kode Sumber
+            <span class="tag">PNG &amp; Python</span>
+          </h2>
+          <div class="btn-stack">
+            <button id="btnSave" class="btn-save" onclick="simpanGambar()" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              Simpan Hasil Deteksi (.png)
+            </button>
+
+            <div class="btn-row">
+              <button class="btn-code" onclick="toggleKodePython()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="16 18 22 12 16 6"/>
+                  <polyline points="8 6 2 12 8 18"/>
+                </svg>
+                Lihat Kode Python
+              </button>
+              <button class="btn-download" onclick="unduhScriptPython()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                  <polyline points="14 2 14 8 20 8"/>
+                  <line x1="12" y1="18" x2="12" y2="12"/>
+                  <polyline points="9 15 12 18 15 15"/>
+                </svg>
+                Unduh .py (OpenCV)
+              </button>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Panel Kode Python -->
+    <section class="code-panel" id="codePanel">
       <div class="code-header">
-        <span>Kode Python Aktif (Berjalan di Browser via Pyodide + NumPy)</span>
+        <div class="code-header-left">
+          <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span>proses_citra.py — Berjalan di Browser via Pyodide + NumPy</span>
+        </div>
+        <button type="button" class="btn-copy-code" id="btnCopyCode" onclick="salinKodePython()">Salin Kode</button>
       </div>
       <pre id="pythonCodePreview"></pre>
-    </div>
+    </section>
+
+    <footer class="app-footer">
+      Pemrosesan citra dan deteksi wajah berjalan 100% lokal di browser Anda (WebAssembly + WebGL) tanpa mengunggah data ke server.
+    </footer>
   </div>
 
   <script>
+    const viewportCard = document.getElementById('viewportCard');
     const videoContainer = document.getElementById('videoContainer');
     const video = document.getElementById('webcam');
     const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const emptyState = document.getElementById('emptyState');
     const statusText = document.getElementById('statusText');
+    const statusSub = document.getElementById('statusSub');
+    const faceCountValue = document.getElementById('faceCountValue');
     const pythonStatus = document.getElementById('pythonStatus');
+    const pythonPill = document.getElementById('pythonPill');
+    const sourceBadge = document.getElementById('sourceBadge');
+    const filterBadge = document.getElementById('filterBadge');
+    const resolutionBadge = document.getElementById('resolutionBadge');
+    const fpsBadge = document.getElementById('fpsBadge');
+    const formulaBox = document.getElementById('formulaBox');
+
     const btnCamera = document.getElementById('btnCamera');
     const btnSwitchCam = document.getElementById('btnSwitchCam');
+    const btnFlip = document.getElementById('btnFlip');
     const btnUpload = document.getElementById('btnUpload');
     const btnSave = document.getElementById('btnSave');
     const imageInput = document.getElementById('imageInput');
     const filterSelect = document.getElementById('filterSelect');
+    const filterChipButtons = document.querySelectorAll('.filter-chip');
+    const toggleLandmarks = document.getElementById('toggleLandmarks');
     const codePanel = document.getElementById('codePanel');
     const pythonCodePreview = document.getElementById('pythonCodePreview');
+    const btnCopyCode = document.getElementById('btnCopyCode');
 
     const offscreenCanvas = document.createElement('canvas');
     offscreenCanvas.width = canvas.width;
@@ -216,6 +1014,40 @@
     let pyodide = null;
     let pyProcessFn = null;
     let isPythonReady = false;
+
+    let frameCounter = 0;
+    let lastFpsTime = performance.now();
+
+    const FILTER_INFO = {
+      normal: {
+        label: 'Normal (RGB)',
+        title: 'Normal (RGB)',
+        formula: 'Output(x, y) = [R, G, B] tanpa transformasi piksel'
+      },
+      grayscale: {
+        label: 'Grayscale',
+        title: 'Grayscale (Luminance ITU-R BT.601)',
+        formula: 'Y = 0.299·R + 0.587·G + 0.114·B'
+      },
+      sobel: {
+        label: 'Deteksi Tepi (Sobel)',
+        title: 'Deteksi Tepi Operator Sobel 3×3',
+        formula: 'G = clip(√(Gx² + Gy²), 0, 255)'
+      },
+      threshold: {
+        label: 'Biner (Threshold)',
+        title: 'Binerisasi / Thresholding Global',
+        formula: 'B(x, y) = 255 jika Y ≥ 128, selain itu 0'
+      },
+      invert: {
+        label: 'Negatif Citra',
+        title: 'Negatif Citra (Image Inversion)',
+        formula: 'I_out(x, y) = 255 - I_in(x, y)'
+      }
+    };
+
+    const ICON_CAM_ON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>`;
+    const ICON_CAM_OFF = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>`;
 
     const PYTHON_IMAGE_PROCESSING_CODE = `import numpy as np
 
@@ -278,6 +1110,39 @@ def proses_citra_python(js_pixels, width, height, mode):
 
     pythonCodePreview.textContent = PYTHON_IMAGE_PROCESSING_CODE;
 
+    function updateViewportUI() {
+      const hasMedia = isCameraOn || Boolean(uploadedImage);
+      emptyState.classList.toggle('hidden', hasMedia);
+      viewportCard.classList.toggle('active-camera', isCameraOn);
+
+      if (isCameraOn) {
+        sourceBadge.textContent = facingMode === 'user' ? 'Sumber: Kamera Depan' : 'Sumber: Kamera Belakang';
+        sourceBadge.classList.add('is-active');
+      } else if (uploadedImage) {
+        sourceBadge.textContent = 'Sumber: Gambar Statis';
+        sourceBadge.classList.add('is-active');
+        fpsBadge.textContent = 'Statis';
+      } else {
+        sourceBadge.textContent = 'Sumber: Idle';
+        sourceBadge.classList.remove('is-active');
+        fpsBadge.textContent = '-- FPS';
+        faceCountValue.textContent = '0';
+      }
+
+      resolutionBadge.textContent = `${canvas.width} × ${canvas.height}`;
+    }
+
+    function updateFilterUI() {
+      const info = FILTER_INFO[filterMode] || FILTER_INFO.normal;
+      filterBadge.textContent = `Filter: ${info.label}`;
+      filterBadge.classList.toggle('is-active', filterMode !== 'normal');
+      formulaBox.innerHTML = `<strong>${info.title}</strong><span class="formula-code">${info.formula}</span>`;
+
+      filterChipButtons.forEach((chip) => {
+        chip.classList.toggle('active', chip.dataset.filter === filterMode);
+      });
+    }
+
     async function initPython() {
       try {
         pythonStatus.innerText = "Runtime Python (Pyodide): Menginisialisasi...";
@@ -288,30 +1153,45 @@ def proses_citra_python(js_pixels, width, height, mode):
         pyProcessFn = pyodide.globals.get("proses_citra_python");
         isPythonReady = true;
         filterSelect.disabled = false;
-        pythonStatus.innerText = "Runtime Python (Pyodide + NumPy): Siap digunakan";
-        pythonStatus.style.color = "#00e676";
+        filterChipButtons.forEach((chip) => { chip.disabled = false; });
+        pythonStatus.innerText = "Python (Pyodide + NumPy): Siap";
+        pythonPill.classList.add('ready');
         if (uploadedImage && !isCameraOn) {
           renderUploadedImage();
         }
       } catch (err) {
-        pythonStatus.innerText = "Runtime Python gagal dimuat. Mode RGB tetap berjalan.";
-        pythonStatus.style.color = "#ff5252";
+        pythonStatus.innerText = "Runtime Python gagal dimuat (Mode RGB aktif)";
+        pythonPill.classList.add('error');
       }
     }
 
     initPython();
 
+    function pilihFilterChip(mode) {
+      if (!isPythonReady && mode !== 'normal') return;
+      filterSelect.value = mode;
+      ubahFilter();
+    }
+
     function ubahFilter() {
       filterMode = filterSelect.value;
+      updateFilterUI();
+      if (uploadedImage && !isCameraOn) {
+        renderUploadedImage();
+      }
+    }
+
+    function onOverlayOptionChange() {
       if (uploadedImage && !isCameraOn) {
         renderUploadedImage();
       }
     }
 
     function updateFlipButtonLabel() {
-      const btn = document.querySelector('.btn-flip');
       const activeFlip = (uploadedImage && !isCameraOn) ? isImageFlipped : isFlipped;
-      btn.innerText = activeFlip ? "Flip Horizontal: ON" : "Flip Horizontal: OFF";
+      const label = activeFlip ? "Flip Horizontal: ON" : "Flip Horizontal: OFF";
+      btnFlip.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>${label}`;
+      btnFlip.classList.toggle('is-on', activeFlip);
     }
 
     function toggleFlip() {
@@ -334,7 +1214,22 @@ def proses_citra_python(js_pixels, width, height, mode):
     function toggleKodePython() {
       codePanel.classList.toggle('open');
       const btn = document.querySelector('.btn-code');
-      btn.innerText = codePanel.classList.contains('open') ? "Sembunyikan Kode Python" : "Lihat Kode Python";
+      const isOpen = codePanel.classList.contains('open');
+      btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>${isOpen ? "Sembunyikan Kode" : "Lihat Kode Python"}`;
+      if (isOpen) {
+        codePanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+
+    async function salinKodePython() {
+      try {
+        await navigator.clipboard.writeText(PYTHON_IMAGE_PROCESSING_CODE);
+        btnCopyCode.textContent = "Tersalin!";
+        setTimeout(() => { btnCopyCode.textContent = "Salin Kode"; }, 1800);
+      } catch (e) {
+        btnCopyCode.textContent = "Gagal menyalin";
+        setTimeout(() => { btnCopyCode.textContent = "Salin Kode"; }, 1800);
+      }
     }
 
     function unduhScriptPython() {
@@ -407,6 +1302,14 @@ cv2.destroyAllWindows()
     function handleUploadGambar(event) {
       const file = event.target.files && event.target.files[0];
       if (!file) return;
+      processImageFile(file);
+    }
+
+    function processImageFile(file) {
+      if (!file || !file.type.startsWith('image/')) {
+        statusText.innerText = "Status: File harus berupa gambar.";
+        return;
+      }
 
       if (isCameraOn) {
         matikanKamera();
@@ -419,12 +1322,15 @@ cv2.destroyAllWindows()
         uploadedImage = img;
         btnUpload.disabled = true;
         btnCamera.disabled = true;
+        updateViewportUI();
         try {
           if (!model) {
             statusText.innerText = "Memuat model deteksi wajah...";
+            statusSub.innerText = "Mengunduh bobot TensorFlow BlazeFace...";
             model = await blazeface.load();
           }
           statusText.innerText = "Mendeteksi wajah pada gambar...";
+          statusSub.innerText = `Memproses ${file.name} (${img.naturalWidth}×${img.naturalHeight})`;
           canvas.width = 640;
           canvas.height = 480;
           videoContainer.style.aspectRatio = '4 / 3';
@@ -434,11 +1340,16 @@ cv2.destroyAllWindows()
           cachedImagePredictions = await model.estimateFaces(offscreenCanvas, false);
           renderUploadedImage();
         } catch (err) {
+          uploadedImage = null;
+          cachedImagePredictions = [];
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
           statusText.innerText = "Status: Gagal memproses gambar.";
+          statusSub.innerText = "Terjadi kesalahan saat menjalankan deteksi.";
         } finally {
           btnUpload.disabled = false;
           btnCamera.disabled = false;
           imageInput.value = '';
+          updateViewportUI();
         }
       };
       img.onerror = () => {
@@ -449,8 +1360,32 @@ cv2.destroyAllWindows()
       img.src = objectUrl;
     }
 
+    // Drag & drop gambar langsung ke viewport
+    ['dragenter', 'dragover'].forEach((evtName) => {
+      viewportCard.addEventListener(evtName, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        viewportCard.classList.add('drag-over');
+      });
+    });
+
+    ['dragleave', 'drop'].forEach((evtName) => {
+      viewportCard.addEventListener(evtName, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        viewportCard.classList.remove('drag-over');
+      });
+    });
+
+    viewportCard.addEventListener('drop', (e) => {
+      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (file) {
+        processImageFile(file);
+      }
+    });
+
     function drawImageAspectFit(targetCtx, img, width, height) {
-      targetCtx.fillStyle = '#000';
+      targetCtx.fillStyle = '#060911';
       targetCtx.fillRect(0, 0, width, height);
       const scale = Math.min(width / img.naturalWidth, height / img.naturalHeight);
       const drawW = Math.round(img.naturalWidth * scale);
@@ -481,9 +1416,12 @@ cv2.destroyAllWindows()
         ctx.putImageData(imgData, 0, 0);
       }
 
-      statusText.innerText = `Jumlah Wajah Terdeteksi (Gambar): ${cachedImagePredictions.length}`;
+      faceCountValue.textContent = cachedImagePredictions.length;
+      statusText.innerText = `Deteksi Selesai (${cachedImagePredictions.length} wajah)`;
+      statusSub.innerText = `Resolusi asli ${uploadedImage.naturalWidth}×${uploadedImage.naturalHeight} px`;
       gambarKotakWajah(cachedImagePredictions, isImageFlipped);
       updateSaveButtonState();
+      updateViewportUI();
     }
 
     function updateSaveButtonState() {
@@ -526,21 +1464,76 @@ cv2.destroyAllWindows()
     }
 
     function gambarKotakWajah(predictions, flipHorizontal) {
+      const showDetails = toggleLandmarks.checked;
+
       predictions.forEach((pred, index) => {
         const start = pred.topLeft;
         const end = pred.bottomRight;
-        const size = [end[0] - start[0], end[1] - start[1]];
+        const w = end[0] - start[0];
+        const h = end[1] - start[1];
         const x = flipHorizontal ? canvas.width - end[0] : start[0];
+        const y = start[1];
 
-        // Gambar kotak deteksi
-        ctx.strokeStyle = "#00e676";
+        // Kotak halus + sudut bracket presisi
+        ctx.save();
+        ctx.strokeStyle = 'rgba(52, 211, 153, 0.45)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(x, y, w, h);
+
+        const corner = Math.min(20, Math.max(10, Math.min(w, h) * 0.22));
+        ctx.strokeStyle = '#34d399';
         ctx.lineWidth = 3;
-        ctx.strokeRect(x, start[1], size[0], size[1]);
+        ctx.beginPath();
+        // Kiri atas
+        ctx.moveTo(x, y + corner); ctx.lineTo(x, y); ctx.lineTo(x + corner, y);
+        // Kanan atas
+        ctx.moveTo(x + w - corner, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + corner);
+        // Kanan bawah
+        ctx.moveTo(x + w, y + h - corner); ctx.lineTo(x + w, y + h); ctx.lineTo(x + w - corner, y + h);
+        // Kiri bawah
+        ctx.moveTo(x + corner, y + h); ctx.lineTo(x, y + h); ctx.lineTo(x, y + h - corner);
+        ctx.stroke();
 
-        // Label teks
-        ctx.fillStyle = "#00e676";
-        ctx.font = "bold 16px Arial";
-        ctx.fillText(`Wajah #${index + 1}`, x, start[1] - 8);
+        // Label pil dengan skor confidence
+        let labelText = `Wajah #${index + 1}`;
+        if (showDetails && Array.isArray(pred.probability) && pred.probability.length > 0) {
+          const pct = Math.round(pred.probability[0] * 100);
+          labelText += ` (${pct}%)`;
+        }
+
+        ctx.font = '600 13px Inter, Arial, sans-serif';
+        const textWidth = ctx.measureText(labelText).width;
+        const padX = 8;
+        const pillW = textWidth + padX * 2;
+        const pillH = 22;
+        const labelX = Math.max(2, Math.min(x, canvas.width - pillW - 2));
+        const labelY = y >= pillH + 6 ? y - pillH - 4 : y + 4;
+
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.92)';
+        ctx.beginPath();
+        if (ctx.roundRect) {
+          ctx.roundRect(labelX, labelY, pillW, pillH, 5);
+        } else {
+          ctx.rect(labelX, labelY, pillW, pillH);
+        }
+        ctx.fill();
+
+        ctx.fillStyle = '#03150e';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(labelText, labelX + padX, labelY + pillH / 2 + 0.5);
+
+        // Titik landmark wajah (mata, hidung, mulut, telinga)
+        if (showDetails && Array.isArray(pred.landmarks)) {
+          ctx.fillStyle = '#38bdf8';
+          pred.landmarks.forEach((pt) => {
+            const lx = flipHorizontal ? canvas.width - pt[0] : pt[0];
+            const ly = pt[1];
+            ctx.beginPath();
+            ctx.arc(lx, ly, 3, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        }
+        ctx.restore();
       });
     }
 
@@ -560,9 +1553,10 @@ cv2.destroyAllWindows()
 
     async function gantiKamera() {
       facingMode = facingMode === 'user' ? 'environment' : 'user';
-      btnSwitchCam.innerText = facingMode === 'user' ? "Kamera: Depan" : "Kamera: Belakang";
+      const label = facingMode === 'user' ? "Kamera: Depan" : "Kamera: Belakang";
+      btnSwitchCam.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2v6h-6"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M3 22v-6h6"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/></svg>${label}`;
 
-      // Kamera depan default flip non-mirror (ON), kamera belakang normal (OFF)
+      // Kamera depan default flip mirror (ON), kamera belakang normal (OFF)
       isFlipped = facingMode === 'user';
       if (isFlipped) {
         video.classList.add('flipped');
@@ -596,16 +1590,19 @@ cv2.destroyAllWindows()
       try {
         if (!model) {
           statusText.innerText = "Memuat model deteksi wajah...";
+          statusSub.innerText = "Mengunduh bobot TensorFlow BlazeFace...";
           model = await blazeface.load();
         }
 
         statusText.innerText = "Menyalakan kamera...";
+        statusSub.innerText = "Meminta izin akses perangkat kamera...";
         stream = await getCameraStream(facingMode);
         video.srcObject = stream;
         isCameraOn = true;
-        btnCamera.innerText = "Matikan Kamera";
+        btnCamera.innerHTML = `${ICON_CAM_OFF}Matikan Kamera`;
         btnCamera.classList.remove('btn-start');
         btnCamera.classList.add('btn-stop');
+        updateViewportUI();
 
         video.onloadeddata = () => {
           if (isCameraOn) {
@@ -614,14 +1611,19 @@ cv2.destroyAllWindows()
             canvas.width = vw;
             canvas.height = vh;
             videoContainer.style.aspectRatio = `${vw} / ${vh}`;
+            frameCounter = 0;
+            lastFpsTime = performance.now();
             updateSaveButtonState();
+            updateViewportUI();
             deteksiWajah();
           }
         };
       } catch (err) {
         isCameraOn = false;
         updateSaveButtonState();
+        updateViewportUI();
         statusText.innerText = "Status: Gagal mengakses kamera.";
+        statusSub.innerText = "Pastikan izin kamera diberikan atau gunakan fitur Upload Gambar.";
       } finally {
         btnCamera.disabled = false;
         btnSwitchCam.disabled = false;
@@ -645,10 +1647,12 @@ cv2.destroyAllWindows()
       videoContainer.style.aspectRatio = '4 / 3';
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       statusText.innerText = "Status: Kamera dimatikan.";
-      btnCamera.innerText = "Nyalakan Kamera";
+      statusSub.innerText = "Klik Nyalakan Kamera atau Upload Gambar untuk memulai";
+      btnCamera.innerHTML = `${ICON_CAM_ON}Nyalakan Kamera`;
       btnCamera.classList.remove('btn-stop');
       btnCamera.classList.add('btn-start');
       updateSaveButtonState();
+      updateViewportUI();
     }
 
     async function deteksiWajah() {
@@ -677,11 +1681,28 @@ cv2.destroyAllWindows()
         ctx.putImageData(imgData, 0, 0);
       }
 
-      statusText.innerText = `Jumlah Wajah Terdeteksi: ${predictions.length}`;
+      frameCounter += 1;
+      const now = performance.now();
+      if (now - lastFpsTime >= 600) {
+        const fps = Math.round((frameCounter * 1000) / (now - lastFpsTime));
+        fpsBadge.textContent = `${fps} FPS`;
+        frameCounter = 0;
+        lastFpsTime = now;
+      }
+
+      faceCountValue.textContent = predictions.length;
+      statusText.innerText = `Kamera Aktif (${predictions.length} wajah terdeteksi)`;
+      statusSub.innerText = filterMode === 'normal'
+        ? 'Mode Normal RGB berjalan secara real-time'
+        : `Filter ${FILTER_INFO[filterMode]?.label || filterMode} diproses via Python NumPy`;
+
       gambarKotakWajah(predictions, isFlipped);
 
       animationId = requestAnimationFrame(deteksiWajah);
     }
+
+    updateFilterUI();
+    updateViewportUI();
   </script>
 </body>
 </html>
