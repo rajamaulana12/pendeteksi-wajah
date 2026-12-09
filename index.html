@@ -6,8 +6,11 @@
   <title>Pendeteksi Wajah - Pengolahan Citra Digital</title>
   <style>
     *, *::before, *::after { box-sizing: border-box; }
-
-    html, body {
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #121212;
+      color: #ffffff;
+      text-align: center;
       margin: 0;
       padding: 20px;
       overflow-x: hidden;
@@ -26,6 +29,7 @@
       position: relative;
       display: block;
       width: 100%;
+      max-width: 640px;
       aspect-ratio: 4 / 3;
       margin: 15px auto 0;
       border: 2px solid #00e676;
@@ -92,9 +96,7 @@
       border-radius: 8px;
       padding: 14px;
     }
-
     .code-panel.open { display: block; }
-
     .code-header {
       display: flex;
       justify-content: space-between;
@@ -104,10 +106,8 @@
       font-weight: bold;
       color: #00e676;
     }
-
     pre {
       margin: 0;
-      padding: 16px;
       overflow-x: auto;
       font-family: Consolas, Monaco, monospace;
       font-size: 12px;
@@ -181,26 +181,20 @@
   </div>
 
   <script>
-    const viewportCard = document.getElementById('viewportCard');
     const videoContainer = document.getElementById('videoContainer');
     const video = document.getElementById('webcam');
     const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    const emptyState = document.getElementById('emptyState');
     const statusText = document.getElementById('statusText');
-    const statusSub = document.getElementById('statusSub');
-    const faceCountValue = document.getElementById('faceCountValue');
     const pythonStatus = document.getElementById('pythonStatus');
     const btnCamera = document.getElementById('btnCamera');
     const btnSwitchCam = document.getElementById('btnSwitchCam');
-    const btnFlip = document.getElementById('btnFlip');
     const btnUpload = document.getElementById('btnUpload');
     const btnSave = document.getElementById('btnSave');
     const imageInput = document.getElementById('imageInput');
     const filterSelect = document.getElementById('filterSelect');
     const codePanel = document.getElementById('codePanel');
     const pythonCodePreview = document.getElementById('pythonCodePreview');
-    const btnCopyCode = document.getElementById('btnCopyCode');
 
     const offscreenCanvas = document.createElement('canvas');
     offscreenCanvas.width = canvas.width;
@@ -286,9 +280,9 @@ def proses_citra_python(js_pixels, width, height, mode):
 
     async function initPython() {
       try {
-        pythonStatus.textContent = "Python NumPy: Menginisialisasi...";
+        pythonStatus.innerText = "Runtime Python (Pyodide): Menginisialisasi...";
         pyodide = await loadPyodide();
-        pythonStatus.textContent = "Python NumPy: Memuat paket...";
+        pythonStatus.innerText = "Runtime Python (Pyodide): Memuat NumPy...";
         await pyodide.loadPackage("numpy");
         await pyodide.runPythonAsync(PYTHON_IMAGE_PROCESSING_CODE);
         pyProcessFn = pyodide.globals.get("proses_citra_python");
@@ -307,12 +301,6 @@ def proses_citra_python(js_pixels, width, height, mode):
 
     initPython();
 
-    function pilihFilterChip(mode) {
-      if (!isPythonReady && mode !== 'normal') return;
-      filterSelect.value = mode;
-      ubahFilter();
-    }
-
     function ubahFilter() {
       filterMode = filterSelect.value;
       if (uploadedImage && !isCameraOn) {
@@ -321,6 +309,7 @@ def proses_citra_python(js_pixels, width, height, mode):
     }
 
     function updateFlipButtonLabel() {
+      const btn = document.querySelector('.btn-flip');
       const activeFlip = (uploadedImage && !isCameraOn) ? isImageFlipped : isFlipped;
       btn.innerText = activeFlip ? "Flip Horizontal: ON" : "Flip Horizontal: OFF";
     }
@@ -352,7 +341,7 @@ def proses_citra_python(js_pixels, width, height, mode):
       const script = `import cv2
 import numpy as np
 
-# Load Haar Cascade untuk deteksi wajah (OpenCV 4.x)
+# Load Haar Cascade untuk deteksi wajah
 face_cascade = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
 cap = cv2.VideoCapture(0)
 mode = "normal"  # tekan 1: normal, 2: grayscale, 3: sobel, 4: threshold, 5: invert, q: keluar
@@ -381,8 +370,8 @@ while True:
         output = frame.copy()
 
     for idx, (x, y, w, h) in enumerate(faces, start=1):
-        cv2.rectangle(output, (x, y), (x + w, y + h), (34, 197, 94), 3)
-        cv2.putText(output, f"Wajah #{idx}", (x, y - 8), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (34, 197, 94), 2)
+        cv2.rectangle(output, (x, y), (x + w, y + h), (118, 230, 0), 3)
+        cv2.putText(output, f"Wajah #{idx}", (x, y - 8), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (118, 230, 0), 2)
 
     cv2.imshow("Pendeteksi Wajah - Pengolahan Citra Digital (Python)", output)
     key = cv2.waitKey(1) & 0xFF
@@ -430,7 +419,6 @@ cv2.destroyAllWindows()
         uploadedImage = img;
         btnUpload.disabled = true;
         btnCamera.disabled = true;
-        updateViewportUI();
         try {
           if (!model) {
             statusText.innerText = "Memuat model deteksi wajah...";
@@ -451,12 +439,11 @@ cv2.destroyAllWindows()
           btnUpload.disabled = false;
           btnCamera.disabled = false;
           imageInput.value = '';
-          updateViewportUI();
         }
       };
       img.onerror = () => {
         URL.revokeObjectURL(objectUrl);
-        statusText.innerText = "File gambar tidak valid";
+        statusText.innerText = "Status: File gambar tidak valid.";
         imageInput.value = '';
       };
       img.src = objectUrl;
@@ -497,7 +484,6 @@ cv2.destroyAllWindows()
       statusText.innerText = `Jumlah Wajah Terdeteksi (Gambar): ${cachedImagePredictions.length}`;
       gambarKotakWajah(cachedImagePredictions, isImageFlipped);
       updateSaveButtonState();
-      updateViewportUI();
     }
 
     function updateSaveButtonState() {
@@ -512,7 +498,7 @@ cv2.destroyAllWindows()
       exportCanvas.height = canvas.height;
       const exportCtx = exportCanvas.getContext('2d');
 
-      exportCtx.fillStyle = '#0e0f11';
+      exportCtx.fillStyle = '#000';
       exportCtx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
 
       if (isCameraOn && (filterMode === 'normal' || !isPythonReady)) {
@@ -540,13 +526,10 @@ cv2.destroyAllWindows()
     }
 
     function gambarKotakWajah(predictions, flipHorizontal) {
-      const showDetails = toggleLandmarks.checked;
-
       predictions.forEach((pred, index) => {
         const start = pred.topLeft;
         const end = pred.bottomRight;
-        const w = end[0] - start[0];
-        const h = end[1] - start[1];
+        const size = [end[0] - start[0], end[1] - start[1]];
         const x = flipHorizontal ? canvas.width - end[0] : start[0];
 
         // Gambar kotak deteksi
@@ -623,7 +606,6 @@ cv2.destroyAllWindows()
         btnCamera.innerText = "Matikan Kamera";
         btnCamera.classList.remove('btn-start');
         btnCamera.classList.add('btn-stop');
-        updateViewportUI();
 
         video.onloadeddata = () => {
           if (isCameraOn) {
@@ -632,10 +614,7 @@ cv2.destroyAllWindows()
             canvas.width = vw;
             canvas.height = vh;
             videoContainer.style.aspectRatio = `${vw} / ${vh}`;
-            frameCounter = 0;
-            lastFpsTime = performance.now();
             updateSaveButtonState();
-            updateViewportUI();
             deteksiWajah();
           }
         };
@@ -668,9 +647,8 @@ cv2.destroyAllWindows()
       statusText.innerText = "Status: Kamera dimatikan.";
       btnCamera.innerText = "Nyalakan Kamera";
       btnCamera.classList.remove('btn-stop');
-      btnCamera.classList.add('btn-primary');
+      btnCamera.classList.add('btn-start');
       updateSaveButtonState();
-      updateViewportUI();
     }
 
     async function deteksiWajah() {
@@ -681,6 +659,7 @@ cv2.destroyAllWindows()
 
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
+      // Jika filter Python aktif, proses piksel frame secara real-time di Python (NumPy)
       if (filterMode !== 'normal' && isPythonReady && pyProcessFn) {
         ctx.save();
         if (isFlipped) {
@@ -703,9 +682,6 @@ cv2.destroyAllWindows()
 
       animationId = requestAnimationFrame(deteksiWajah);
     }
-
-    updateFilterUI();
-    updateViewportUI();
   </script>
 </body>
 </html>
